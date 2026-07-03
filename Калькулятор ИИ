@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Neon Calculator</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --neon:#00ffe5;
+  --bg:#0b001a;
+}
+
+*{
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body{
+  height:100vh;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  background:radial-gradient(circle at top,#1b0033,var(--bg));
+  font-family:Inter;
+  color:white;
+}
+
+.wrapper{
+  display:flex;
+  flex-direction:column;
+  gap:15px;
+  align-items:center;
+}
+
+.panel{
+  display:flex;
+  gap:10px;
+  padding:12px;
+  border-radius:14px;
+  background:rgba(255,255,255,0.05);
+  backdrop-filter:blur(15px);
+  box-shadow:0 0 20px var(--neon);
+}
+
+.square{
+  width:140px;
+  height:140px;
+  position:relative;
+  border-radius:10px;
+  background:linear-gradient(to right,#fff,var(--neon));
+  touch-action:none;
+}
+
+.square::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  background:linear-gradient(to top,#000,transparent);
+}
+
+.cursor{
+  width:14px;
+  height:14px;
+  border-radius:50%;
+  border:2px solid white;
+  position:absolute;
+  transform:translate(-50%,-50%);
+  pointer-events:none;
+}
+
+.slider{
+  width:22px;
+  height:140px;
+  border-radius:10px;
+  background:linear-gradient(to bottom,
+    red,yellow,lime,cyan,blue,magenta,red);
+  position:relative;
+  touch-action:none;
+}
+
+.marker{
+  width:100%;
+  height:4px;
+  background:white;
+  position:absolute;
+}
+
+.app{
+  width:92vw;
+  max-width:360px;
+  padding:15px;
+  border-radius:18px;
+  background:rgba(255,255,255,0.05);
+  backdrop-filter:blur(20px);
+  box-shadow:0 0 30px var(--neon);
+}
+
+.display{
+  font-size:24px;
+  text-align:right;
+  padding:12px;
+  background:rgba(0,0,0,0.4);
+  border-radius:10px;
+  overflow:hidden;
+  word-break:break-all;
+}
+
+.buttons{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:8px;
+  margin-top:10px;
+}
+
+button{
+  padding:14px;
+  border:none;
+  border-radius:10px;
+  background:#1c1c2c;
+  color:white;
+  font-size:16px;
+  touch-action:manipulation;
+}
+
+button:active{
+  transform:scale(0.95);
+}
+
+.equals{
+  background:var(--neon);
+  color:black;
+}
+
+.zero{
+  grid-column:span 2;
+}
+</style>
+</head>
+
+<body>
+
+<div class="wrapper">
+
+<!-- PICKER -->
+<div class="panel">
+  <div class="square" id="square">
+    <div class="cursor" id="cursor"></div>
+  </div>
+
+  <div class="slider" id="hue">
+    <div class="marker" id="hueMark"></div>
+  </div>
+</div>
+
+<!-- CALC -->
+<div class="app">
+  <div class="display" id="display">0</div>
+
+  <div class="buttons">
+    <button onclick="add('7')">7</button>
+    <button onclick="add('8')">8</button>
+    <button onclick="add('9')">9</button>
+    <button onclick="add('/')">÷</button>
+
+    <button onclick="add('4')">4</button>
+    <button onclick="add('5')">5</button>
+    <button onclick="add('6')">6</button>
+    <button onclick="add('*')">×</button>
+
+    <button onclick="add('1')">1</button>
+    <button onclick="add('2')">2</button>
+    <button onclick="add('3')">3</button>
+    <button onclick="add('-')">−</button>
+
+    <button class="zero" onclick="add('0')">0</button>
+    <button onclick="add('.')">.</button>
+    <button class="equals" onclick="calc()">=</button>
+    <button onclick="add('+')">+</button>
+  </div>
+</div>
+
+</div>
+
+<script>
+
+/* CALC */
+let input="";
+const display=document.getElementById("display");
+
+function add(v){
+  input+=v;
+  display.textContent=input;
+}
+
+function calc(){
+  try{
+    input=Function("return "+input)().toString();
+    display.textContent=input;
+  }catch{
+    display.textContent="Error";
+  }
+}
+
+/* PICKER */
+const square=document.getElementById("square");
+const cursor=document.getElementById("cursor");
+const hue=document.getElementById("hue");
+const hueMark=document.getElementById("hueMark");
+
+let hueVal=180;
+let sat=80;
+let val=80;
+
+let cx=70, cy=70;
+
+/* cursor animation */
+function loop(){
+  cx+=(sat*1.4-cx)*0.2;
+  cy+=((100-val)*1.4-cy)*0.2;
+
+  cursor.style.left=cx+"px";
+  cursor.style.top=cy+"px";
+
+  requestAnimationFrame(loop);
+}
+loop();
+
+/* SAT + VAL */
+square.addEventListener("touchstart",e=>moveSat(e.touches[0]));
+square.addEventListener("touchmove",e=>moveSat(e.touches[0]));
+
+function moveSat(e){
+  const r=square.getBoundingClientRect();
+
+  sat=Math.max(0,Math.min(100,
+    ((e.clientX-r.left)/140)*100
+  ));
+
+  val=Math.max(0,Math.min(100,
+    100-((e.clientY-r.top)/140)*100
+  ));
+
+  updateColor();
+}
+
+/* HUE */
+hue.addEventListener("touchstart",e=>moveHue(e.touches[0]));
+hue.addEventListener("touchmove",e=>moveHue(e.touches[0]));
+
+function moveHue(e){
+  const r=hue.getBoundingClientRect();
+
+  let y=Math.max(0,Math.min(140,e.clientY-r.top));
+  hueVal=(y/140)*360;
+
+  hueMark.style.top=y+"px";
+
+  updateColor();
+}
+
+/* COLOR */
+function updateColor(){
+  document.documentElement.style.setProperty(
+    "--neon",
+    `hsl(${hueVal},${sat}%,${val}%)`
+  );
+
+  cursor.style.left=cx+"px";
+  cursor.style.top=cy+"px";
+}
+
+</script>
+
+</body>
+</html>
